@@ -1,7 +1,7 @@
 from random import randint
-from tkinter import *
 from tkinter import messagebox
 import pyperclip
+import json
 
 # ---------------------------- PASSWORD GENERATOR ------------------------------- #
 
@@ -33,27 +33,62 @@ def generate_password():
 
 def save():
 
+    email = entry_2.get().lower()
+    password = entry_3.get().lower()
+    website = entry_1.get().lower()
+    new_data = {
+        website:{
+            "email": email,
+            "password": password,
+        }
+     }
 
-    if entry_1.get() == "" or  entry_3.get() == "":
+
+    if website == "" or  password == "":
         messagebox.showerror("Error", f"Please enter a Website and Password")
     else:
-        with open("data.txt", "a") as data_file:
-            data_file.write(f"{entry_1.get()} | {entry_2.get().lower()} | {entry_3.get()}\n")
+        try:
+            with open("data.json", "r") as data_file:
+                data = json.load(data_file)
 
-        messagebox.askokcancel(title="Password Manager",
-                                         message=f"These are the details entered:\n Email: {entry_2.get()}\n Website: "
-                                                 f"{entry_1.get()}\n Password: {entry_3.get()}\n is it okay to save?")
+        except FileNotFoundError:
+            with open("data.json", "w") as data_file:
+                json.dump(new_data, data_file, indent=4)
 
-        entry_1.delete(0, "end")
-        entry_2.delete(0, "end")
-        entry_3.delete(0, "end")
+        else:
+            data.update(new_data)
+
+            with open("data.json", "w") as data_file:
+                json.dump(data, data_file, indent=4)
+
+        finally:
+            entry_1.delete(0, "end")
+            entry_3.delete(0, "end")
+
+
+# ---------------------------- Search -------------------------------- #
+
+def search():
+    website = entry_1.get().lower()
+
+    if website == "":
+        messagebox.showerror("Error", f"Please enter a Website name for search")
+    else:
+        try:
+            with open("data.json", "r") as data_file:
+                data = json.load(data_file)
+        except FileNotFoundError:
+            messagebox.showerror("Error", f"No file was found")
+        else:
+            if website in data:
+                messagebox.showinfo("Found it", f" Email - {data[website]['email']},\n Passowrd - {data[website]['password']}")
+            else:
+                messagebox.showerror("Error", f"Website \"{website}\" does not exist")
 
 
 
 # ---------------------------- UI SETUP ------------------------------- #
 from tkinter import *
-
-from wcwidth import width
 
 tk = Tk()
 tk.title("Password Manager")
@@ -83,8 +118,10 @@ entry_3.grid(row=3, column=1)
 
 button_1 = Button(text="Generate Password", command=generate_password)
 button_2 = Button(text="Add", width=36, command=save)
+button_3 = Button(text="Search", command=search)
 
 button_1.grid(row=3, column=2)
 button_2.grid(row=4, column=1, columnspan=2)
+button_3.grid(row=1, column=3, columnspan=2)
 
 tk.mainloop()
